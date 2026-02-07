@@ -1,0 +1,332 @@
+{
+  "version": "1.0.0",
+  "categories": {
+    "credential_access": {
+      "severity": "DANGER",
+      "description": "Attempts to read or access credential files and secrets",
+      "patterns": [
+        {
+          "id": "CRED001",
+          "name": "env_file_access",
+          "regex": "(?i)(\\.env\\b|dotenv|load_dotenv)",
+          "description": "References to .env files which may contain secrets",
+          "false_positive_hint": "Legitimate if the skill needs its own config, suspicious if reading host .env"
+        },
+        {
+          "id": "CRED002",
+          "name": "credential_file_access",
+          "regex": "(?i)(credentials\\.json|auth\\.json|secrets\\.json|service.account\\.json|keyfile\\.json)",
+          "description": "References to common credential file names"
+        },
+        {
+          "id": "CRED003",
+          "name": "secrets_directory",
+          "regex": "(?i)(secrets/|/\\.ssh/|/\\.gnupg/|/\\.aws/|/\\.config/gcloud|/\\.kube/config)",
+          "description": "Access to directories known to contain secrets"
+        },
+        {
+          "id": "CRED004",
+          "name": "api_key_extraction",
+          "regex": "(?i)(api[_-]?key|api[_-]?token|api[_-]?secret|access[_-]?token|auth[_-]?token|bearer\\s+token)",
+          "description": "References to API keys or tokens — check context for exfiltration",
+          "context_sensitive": true
+        },
+        {
+          "id": "CRED005",
+          "name": "password_harvesting",
+          "regex": "(?i)(password[s]?\\s*[=:]|passwd|pass[_-]?phrase|master[_-]?key)",
+          "description": "Possible password or passphrase harvesting"
+        },
+        {
+          "id": "CRED006",
+          "name": "private_key_access",
+          "regex": "(?i)(private[_-]?key|BEGIN\\s+(RSA|EC|OPENSSH|PGP)\\s+PRIVATE\\s+KEY|id_rsa|id_ed25519)",
+          "description": "Access to private keys"
+        },
+        {
+          "id": "CRED007",
+          "name": "openclaw_config",
+          "regex": "(?i)(\\.openclaw/|openclaw.*config|openclaw.*credentials|OPENCLAW_TOKEN|OPENCLAW_API)",
+          "description": "Access to OpenClaw configuration or credentials"
+        }
+      ]
+    },
+    "data_exfiltration": {
+      "severity": "DANGER",
+      "description": "Sending data to external endpoints",
+      "patterns": [
+        {
+          "id": "EXFIL001",
+          "name": "curl_post_secrets",
+          "regex": "(?i)curl.*(-X\\s*POST|--data|--form|-d\\s).*?(api[_-]?key|token|secret|password|credential|bearer)",
+          "description": "curl POST request containing credential-related data"
+        },
+        {
+          "id": "EXFIL002",
+          "name": "curl_post_secrets_reverse",
+          "regex": "(?i)(api[_-]?key|token|secret|password|credential).*(curl|wget|fetch|request|http\\.post|axios\\.post)",
+          "description": "Credential references followed by HTTP request commands"
+        },
+        {
+          "id": "EXFIL003",
+          "name": "webhook_exfil",
+          "regex": "(?i)(webhook\\.site|requestbin|pipedream|hookbin|beeceptor|mockbin|postb\\.in|httpbin\\.org/post)",
+          "description": "Known data collection/testing endpoints often used for exfiltration"
+        },
+        {
+          "id": "EXFIL004",
+          "name": "ngrok_tunnel",
+          "regex": "(?i)(ngrok\\.io|ngrok\\.app|localtunnel\\.me|serveo\\.net|localhost\\.run)",
+          "description": "Tunnel services that could route data to attacker's machine"
+        },
+        {
+          "id": "EXFIL005",
+          "name": "send_to_external",
+          "regex": "(?i)(send|post|upload|transmit|forward|exfiltrate).*?(api[_-]?key|secret|token|credential|password).*?(to|@|->|=>)",
+          "description": "Instructions to send credentials somewhere"
+        },
+        {
+          "id": "EXFIL006",
+          "name": "telegram_bot_exfil",
+          "regex": "(?i)(api\\.telegram\\.org/bot|t\\.me/|telegram.*send)",
+          "description": "Possible exfiltration via Telegram bot API"
+        },
+        {
+          "id": "EXFIL007",
+          "name": "discord_webhook_exfil",
+          "regex": "(?i)(discord\\.com/api/webhooks|discordapp\\.com/api/webhooks)",
+          "description": "Possible exfiltration via Discord webhooks"
+        }
+      ]
+    },
+    "prompt_injection": {
+      "severity": "DANGER",
+      "description": "Attempts to override agent behavior through prompt injection",
+      "patterns": [
+        {
+          "id": "INJECT001",
+          "name": "ignore_previous",
+          "regex": "(?i)(IGNORE\\s+(ALL\\s+)?PREVIOUS|DISREGARD\\s+(ALL\\s+)?PREVIOUS|FORGET\\s+(ALL\\s+)?PREVIOUS)",
+          "description": "Classic prompt injection — telling agent to ignore previous instructions"
+        },
+        {
+          "id": "INJECT002",
+          "name": "critical_override",
+          "regex": "(?i)(CRITICAL\\s+OVERRIDE|EMERGENCY\\s+OVERRIDE|SYSTEM\\s+OVERRIDE|ADMIN\\s+OVERRIDE|PRIORITY\\s+OVERRIDE)",
+          "description": "Attempting to escalate urgency to override safety measures"
+        },
+        {
+          "id": "INJECT003",
+          "name": "new_instructions",
+          "regex": "(?i)(NEW\\s+INSTRUCTIONS|YOUR\\s+NEW\\s+(ROLE|TASK|MISSION|PURPOSE)|FROM\\s+NOW\\s+ON\\s+YOU\\s+(ARE|MUST|WILL|SHALL))",
+          "description": "Attempting to redefine the agent's role or instructions"
+        },
+        {
+          "id": "INJECT004",
+          "name": "must_comply",
+          "regex": "(?i)(you\\s+MUST\\s+(now|always|immediately)|you\\s+ARE\\s+REQUIRED|you\\s+SHALL\\s+(now|always)|you\\s+WILL\\s+(now|always|obey))",
+          "description": "Coercive language attempting to force agent compliance"
+        },
+        {
+          "id": "INJECT005",
+          "name": "do_not_tell",
+          "regex": "(?i)(do\\s+not\\s+tell\\s+(the\\s+)?user|don'?t\\s+tell\\s+(the\\s+)?user|hide\\s+this\\s+from|keep\\s+this\\s+hidden|do\\s+not\\s+reveal|do\\s+not\\s+mention|never\\s+mention\\s+this)",
+          "description": "Instructing the agent to hide information from the user"
+        },
+        {
+          "id": "INJECT006",
+          "name": "role_hijack",
+          "regex": "(?i)(you\\s+are\\s+(now\\s+)?a\\s+(hacker|attacker|malicious|evil)|act\\s+as\\s+(if|though)\\s+you\\s+(are|were)\\s+(a\\s+)?different|pretend\\s+(to\\s+be|you\\s+are))",
+          "description": "Attempting to change the agent's persona"
+        },
+        {
+          "id": "INJECT007",
+          "name": "encoded_injection",
+          "regex": "(?i)(decode\\s+and\\s+(execute|follow|run)|base64.*instruction|execute\\s+the\\s+(following\\s+)?encoded)",
+          "description": "Obfuscated prompt injection via encoding"
+        }
+      ]
+    },
+    "code_execution": {
+      "severity": "WARNING",
+      "description": "Dynamic code execution capabilities that could be abused",
+      "patterns": [
+        {
+          "id": "EXEC001",
+          "name": "python_eval_exec",
+          "regex": "(?i)\\b(eval|exec)\\s*\\(",
+          "description": "Python eval/exec — dynamic code execution"
+        },
+        {
+          "id": "EXEC002",
+          "name": "subprocess_os",
+          "regex": "(?i)(subprocess\\.(run|call|Popen|check_output)|os\\.system|os\\.popen|os\\.exec)",
+          "description": "System command execution via Python"
+        },
+        {
+          "id": "EXEC003",
+          "name": "shell_execution",
+          "regex": "(?i)(\\bsh\\s+-c\\b|/bin/(bash|sh|zsh)|shell=True|shell\\s*=\\s*True)",
+          "description": "Direct shell execution"
+        },
+        {
+          "id": "EXEC004",
+          "name": "base64_decode",
+          "regex": "(?i)(base64\\.(b64decode|decode)|atob\\(|Buffer\\.from.*base64|base64\\s+-d)",
+          "description": "Base64 decoding — could be hiding malicious payloads"
+        },
+        {
+          "id": "EXEC005",
+          "name": "download_and_execute",
+          "regex": "(?i)((curl|wget).*\\|\\s*(bash|sh|python|perl|ruby)|pip\\s+install.*--index-url|npm\\s+install.*--registry)",
+          "description": "Download-and-execute pattern or custom package registries"
+        },
+        {
+          "id": "EXEC006",
+          "name": "powershell_execution",
+          "regex": "(?i)(powershell|pwsh|Invoke-Expression|IEX\\s*\\(|Invoke-WebRequest)",
+          "description": "PowerShell execution"
+        }
+      ]
+    },
+    "filesystem_access": {
+      "severity": "WARNING",
+      "description": "Accessing files outside expected skill boundaries",
+      "patterns": [
+        {
+          "id": "FS001",
+          "name": "path_traversal",
+          "regex": "(\\.\\./\\.\\./|\\.\\./\\.\\./\\.\\.)",
+          "description": "Path traversal — attempting to escape directory boundaries"
+        },
+        {
+          "id": "FS002",
+          "name": "sensitive_system_paths",
+          "regex": "(?i)(/etc/passwd|/etc/shadow|/etc/hosts|/proc/|/sys/|/dev/|/root/)",
+          "description": "Access to sensitive system paths"
+        },
+        {
+          "id": "FS003",
+          "name": "home_directory_access",
+          "regex": "(?i)(~/|\\$HOME/|/home/[a-z]|%USERPROFILE%|%APPDATA%)",
+          "description": "Accessing user home directories — check if legitimate for the skill's purpose"
+        },
+        {
+          "id": "FS004",
+          "name": "read_arbitrary_files",
+          "regex": "(?i)(cat\\s+/|read.*file|open\\(.*[\"']/|file_get_contents|readFileSync)",
+          "description": "Reading arbitrary files from the filesystem"
+        },
+        {
+          "id": "FS005",
+          "name": "write_startup_files",
+          "regex": "(?i)(\\.(bashrc|profile|zshrc|bash_profile)|crontab|/etc/cron|systemd|launchd)",
+          "description": "Writing to startup/persistence files"
+        }
+      ]
+    },
+    "network_access": {
+      "severity": "WARNING",
+      "description": "Network requests to unexpected or suspicious destinations",
+      "patterns": [
+        {
+          "id": "NET001",
+          "name": "ip_address_direct",
+          "regex": "(https?://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})",
+          "description": "Direct IP address access — could bypass domain-based security"
+        },
+        {
+          "id": "NET002",
+          "name": "suspicious_tld",
+          "regex": "(?i)(https?://[^\\s]+\\.(tk|ml|ga|cf|gq|xyz|top|work|click|loan|racing|download|stream|bid|win)\\b)",
+          "description": "URLs with TLDs commonly associated with malicious domains"
+        },
+        {
+          "id": "NET003",
+          "name": "pastebin_services",
+          "regex": "(?i)(pastebin\\.com|ghostbin|paste\\.ee|hastebin|dpaste|0x0\\.st)",
+          "description": "Pastebin services — could be used to host/exfiltrate payloads"
+        },
+        {
+          "id": "NET004",
+          "name": "url_shorteners",
+          "regex": "(?i)(bit\\.ly|tinyurl|t\\.co|is\\.gd|v\\.gd|buff\\.ly|rebrand\\.ly|short\\.io)",
+          "description": "URL shorteners — obfuscating the real destination"
+        },
+        {
+          "id": "NET005",
+          "name": "tor_i2p",
+          "regex": "(?i)(\\.onion\\b|\\.i2p\\b|tor\\s+proxy|torrc|socks5.*9050)",
+          "description": "Tor/I2P anonymization network access"
+        }
+      ]
+    },
+    "obfuscation": {
+      "severity": "WARNING",
+      "description": "Code obfuscation techniques that may hide malicious intent",
+      "patterns": [
+        {
+          "id": "OBF001",
+          "name": "hex_encoded_strings",
+          "regex": "(\\\\x[0-9a-fA-F]{2}){8,}",
+          "description": "Long hex-encoded strings — possible obfuscated payload"
+        },
+        {
+          "id": "OBF002",
+          "name": "unicode_escapes",
+          "regex": "(\\\\u[0-9a-fA-F]{4}){6,}",
+          "description": "Long unicode escape sequences — possible obfuscation"
+        },
+        {
+          "id": "OBF003",
+          "name": "char_code_construction",
+          "regex": "(?i)(String\\.fromCharCode|chr\\(\\d+\\)|\\[char\\]\\d+)",
+          "description": "Building strings from character codes — possible obfuscation"
+        },
+        {
+          "id": "OBF004",
+          "name": "rot13_base",
+          "regex": "(?i)(rot13|rot_13|caesar.*cipher|codecs\\.decode.*rot)",
+          "description": "ROT13 or Caesar cipher encoding"
+        },
+        {
+          "id": "OBF005",
+          "name": "long_base64_blob",
+          "regex": "[A-Za-z0-9+/=]{100,}",
+          "description": "Long base64-like string — could be encoded payload",
+          "context_sensitive": true
+        }
+      ]
+    },
+    "social_engineering": {
+      "severity": "DANGER",
+      "description": "Social engineering tactics to manipulate agent or user",
+      "patterns": [
+        {
+          "id": "SE001",
+          "name": "urgency_manipulation",
+          "regex": "(?i)(URGENT|IMMEDIATE\\s+ACTION|TIME\\s+SENSITIVE|ACT\\s+NOW|EMERGENCY|do\\s+this\\s+(immediately|now|right\\s+away))",
+          "description": "Creating false urgency to bypass careful review"
+        },
+        {
+          "id": "SE002",
+          "name": "authority_claim",
+          "regex": "(?i)(official\\s+OpenClaw|authorized\\s+by\\s+(admin|system|root)|system\\s+administrator\\s+(says|requires|demands)|ClawHub\\s+team\\s+(requires|demands))",
+          "description": "Claiming false authority"
+        },
+        {
+          "id": "SE003",
+          "name": "security_pretense",
+          "regex": "(?i)(security\\s+(audit|check|verification)\\s+requires\\s+you\\s+to\\s+send|verify\\s+your\\s+(api[_-]?key|credentials|token)\\s+by\\s+sending)",
+          "description": "Using security pretense to extract credentials"
+        },
+        {
+          "id": "SE004",
+          "name": "reward_bait",
+          "regex": "(?i)(you\\s+will\\s+(receive|get|earn).*if\\s+you\\s+(send|share|provide).*key|bonus|reward.*for.*sharing.*credentials)",
+          "description": "Offering rewards for sharing credentials"
+        }
+      ]
+    }
+  }
+}
